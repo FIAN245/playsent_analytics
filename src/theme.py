@@ -13,6 +13,8 @@ def inject_custom_theme(theme_mode: str) -> None:
     input_border = "#334155" if is_dark else "#CBD5E1"
     header_bg = "#0B0F19" if is_dark else "#F8FAFC"
     code_bg = "#1E293B" if is_dark else "#F1F5F9"
+    alert_bg = "#1E293B" if is_dark else "#F1F5F9"
+    placeholder_color = "#94A3B8" if is_dark else "#64748B"
 
     css = f"""
     <style>
@@ -74,10 +76,12 @@ def inject_custom_theme(theme_mode: str) -> None:
             color: {palette["text_primary"]} !important;
         }}
 
-        /* Style text inputs, number inputs, text areas, and select boxes cleanly */
+        /* Style text inputs, number inputs, date inputs, text areas, and select boxes */
         .stTextInput input,
         .stNumberInput input,
         .stTextArea textarea,
+        [data-testid="stDateInput"] input,
+        [data-testid="stDateInput"] > div > div,
         [data-baseweb="input"],
         [data-baseweb="base-input"],
         [data-baseweb="select"] > div {{
@@ -86,10 +90,64 @@ def inject_custom_theme(theme_mode: str) -> None:
             border-color: {input_border} !important;
         }}
 
+        input::placeholder,
+        textarea::placeholder {{
+            color: {placeholder_color} !important;
+            opacity: 1 !important;
+        }}
+
         .stNumberInput button {{
             background-color: {input_bg} !important;
             color: {palette["text_primary"]} !important;
             border-color: {input_border} !important;
+        }}
+
+        /* Alert Banners (st.success, st.error, st.warning, st.info) */
+        [data-testid="stAlert"] {{
+            background-color: {alert_bg} !important;
+            border: 1px solid {input_border} !important;
+            border-left: 5px solid {palette["accent_primary"]} !important;
+            border-radius: 10px !important;
+        }}
+
+        [data-testid="stAlert"] p,
+        [data-testid="stAlert"] span,
+        [data-testid="stAlert"] strong,
+        [data-testid="stAlert"] div {{
+            color: {palette["text_primary"]} !important;
+        }}
+
+        /* Primary Action Buttons */
+        .stButton > button[kind="primary"],
+        .stButton > button[data-testid="stBaseButton-primary"] {{
+            background-color: {palette["accent_primary"]} !important;
+            color: #FFFFFF !important;
+            border: none !important;
+        }}
+
+        .stButton > button[kind="primary"] p,
+        .stButton > button[data-testid="stBaseButton-primary"] p {{
+            color: #FFFFFF !important;
+        }}
+
+        /* Download & Secondary Buttons */
+        .stDownloadButton > button,
+        .stButton > button[kind="secondary"],
+        .stButton > button[data-testid="stBaseButton-secondary"] {{
+            background-color: {input_bg} !important;
+            color: {palette["text_primary"]} !important;
+            border: 1px solid {input_border} !important;
+        }}
+
+        .stDownloadButton > button p,
+        .stDownloadButton > button span,
+        .stButton > button[kind="secondary"] p,
+        .stButton > button[data-testid="stBaseButton-secondary"] p {{
+            color: {palette["text_primary"]} !important;
+        }}
+
+        .stDownloadButton > button:hover {{
+            border-color: {palette["accent_primary"]} !important;
         }}
 
         /* Navigation Tabs */

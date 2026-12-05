@@ -1,9 +1,9 @@
-"""Indonesian text preprocessing and rating-based proxy sentiment labeling."""
+"""Indonesian text preprocessing, slang normalization, and rating-based proxy sentiment labeling."""
 
 import re
 import pandas as pd
 
-from src.config import INDONESIAN_STOPWORDS
+from src.config import INDONESIAN_STOPWORDS, SLANG_NORMALIZATION_MAP
 
 URL_PATTERN = re.compile(r"http\S+|www\.\S+")
 NON_ALPHA_PATTERN = re.compile(r"[^a-z\s]")
@@ -27,13 +27,14 @@ def clean_review_text(text: str) -> str:
     if not cleaned:
         return ""
 
-    # 5. Filter Indonesian stopwords and single-character noise
-    tokens = [
-        word
-        for word in cleaned.split()
-        if word not in INDONESIAN_STOPWORDS and len(word) > 1
-    ]
-    return " ".join(tokens)
+    # 5. Normalize colloquial Indonesian slang/negations and filter stopwords
+    normalized_tokens = []
+    for raw_word in cleaned.split():
+        word = SLANG_NORMALIZATION_MAP.get(raw_word, raw_word)
+        if word not in INDONESIAN_STOPWORDS and len(word) > 1:
+            normalized_tokens.append(word)
+
+    return " ".join(normalized_tokens)
 
 
 def assign_sentiment_label(rating: int) -> str:

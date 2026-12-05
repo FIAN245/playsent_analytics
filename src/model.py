@@ -29,7 +29,8 @@ from src.preprocessor import clean_review_text
 def train_sentiment_model(df: pd.DataFrame, include_neutral: bool = True) -> Dict[str, Any]:
     """Train and evaluate a leakage-free TF-IDF + MultinomialNB classification pipeline.
 
-    Data splitting occurs strictly before TF-IDF fitting to prevent data leakage (PRD 8.2).
+    Data splitting occurs strictly before class balancing and TF-IDF fitting to prevent
+    data leakage (PRD Section 8.2).
     """
     if df.empty:
         return {
@@ -98,7 +99,6 @@ def train_sentiment_model(df: pd.DataFrame, include_neutral: bool = True) -> Dic
         lbl for lbl in ["Positive", "Neutral", "Negative"] if lbl in present_classes
     ]
 
-    # Stratify only when every class has at least 1 sample in both train and test splits
     can_stratify = all(
         int(count * TEST_SPLIT_SIZE) >= 1 and int(count * (1 - TEST_SPLIT_SIZE)) >= 1
         for count in class_counts.values
@@ -120,7 +120,21 @@ def train_sentiment_model(df: pd.DataFrame, include_neutral: bool = True) -> Dic
             "warning_message": " ".join(warning_notes),
         }
 
-    # Build leakage-free pipeline: fit vectorizer ONLY on X_train
+    # Balance training fold only (post-split) to counter majority-class prior bias
+    train_df = pd.DataFrame({"text": X_train.values, "label": y_train.values})
+    max_train_count = int(train_df["label"].value_counts().max())
+    balanced_parts = [
+        group.sample(n=max_train_count, replace=True, random_state=DEFAULT_RANDOM_STATE)
+        for _, group in train_df.groupby("label")
+    ]
+    balanced_train_df = pd.concat(balanced_parts, ignore_index=True).sample(
+        frac=1.0, random_state=DEFAULT_RANDOM_STATE
+    )
+
+    X_train_balanced = balanced_train_df["text"]
+    y_train_balanced = balanced_train_df["label"]
+
+    # Build leakage-free pipeline: fit vectorizer ONLY on balanced training fold
     pipeline = Pipeline(
         steps=[
             (
@@ -131,11 +145,11 @@ def train_sentiment_model(df: pd.DataFrame, include_neutral: bool = True) -> Dic
                     sublinear_tf=True,
                 ),
             ),
-            ("classifier", MultinomialNB(alpha=1.0)),
+            ("classifier", MultinomialNB(alpha=0.5)),
         ]
     )
 
-    pipeline.fit(X_train, y_train)
+    pipeline.fit(X_train_balanced, y_train_balanced)
     y_pred = pipeline.predict(X_test)
 
     accuracy = float(accuracy_score(y_test, y_pred))
